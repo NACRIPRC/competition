@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线考试系统</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        
+        h1, h2, h3 {
+            color: var(--dark-color);
+            margin-bottom: 15px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .timer {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            background-color: var(--light-color);
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        
+        .timer.warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        
+        .timer.danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .question {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .question:last-child {
+            border-bottom: none;
+        }
+        
+        .question-image {
+            max-width: 100%;
+            max-height: 300px;
+            display: block;
+            margin: 15px 0;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .options {
+            margin-top: 10px;
+        }
+        
+        .option {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .option input {
+            width: auto;
+            margin-right: 10px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .result {
+            text-align: center;
+            padding: 20px;
+            background-color: var(--light-color);
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 15px 0;
+        }
+        
+        .key-display {
+            font-family: monospace;
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            word-break: break-all;
+        }
+        
+        .notification {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .notification.error {
+            background-color: #ffeaea;
+            color: var(--danger-color);
+            border: 1px solid #ffcccc;
+        }
+        
+        .notification.success {
+            background-color: #eaffea;
+            color: var(--success-color);
+            border: 1px solid #ccffcc;
+        }
+        
+        .notification.warning {
+            background-color: #fff8e6;
+            color: var(--warning-color);
+            border: 1px solid #ffe6b3;
+        }
+        
+        .answer-review {
+            margin-top: 20px;
+        }
+        
+        .review-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+        }
+        
+        .review-item.correct {
+            border-left: 4px solid var(--success-color);
+        }
+        
+        .review-item.incorrect {
+            border-left: 4px solid var(--danger-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>在线考试系统</h1>
+            <p>请在规定时间内完成答题，答题前需验证邮箱和密钥</p>
+        </div>
+        
+        <!-- 登录界面 -->
+        <div class="card" id="login-section">
+            <h2>考生登录</h2>
+            <div id="login-notification" class="notification hidden"></div>
+            
+            <div class="form-group">
+                <label for="email">邮箱地址</label>
+                <input type="email" id="email" placeholder="请输入您的邮箱">
+            </div>
+            
+            <div class="form-group">
+                <label for="key">验证密钥（邮箱SHA256前7位）</label>
+                <input type="text" id="key" placeholder="请输入密钥">
+                <small>提示：请输入您的邮箱地址对应的SHA256哈希值的前7位</small>
+            </div>
+            
+            <div class="form-group">
+                <button id="calculate-key">计算我的密钥</button>
+                <div id="key-display" class="key-display hidden"></div>
+            </div>
+            
+            <button id="start-exam" class="btn-success">开始考试</button>
+        </div>
+        
+        <!-- 考试规则 -->
+        <div class="card" id="rules-section">
+            <h3>考试规则</h3>
+            <ul>
+                <li>考试时间为3小时（180分钟）</li>
+                <li>请在规定时间内完成所有题目</li>
+                <li>考试开始后，计时器将开始倒计时</li>
+                <li>时间结束后，系统将自动提交试卷</li>
+                <li>答题前需验证邮箱和密钥</li>
+                <li>考试结束后，将显示您的分数和验证密钥</li>
+            </ul>
+        </div>
+        
+        <!-- 答题界面 -->
+        <div class="card hidden" id="exam-section">
+            <div class="timer" id="timer">
+                剩余时间: 03:00:00
+            </div>
+            
+            <h2>考试题目</h2>
+            <div id="questions-container">
+                <!-- 题目将动态加载到这里 -->
+            </div>
+            
+            <button id="submit-exam" class="btn-success">提交试卷</button>
+        </div>
+        
+        <!-- 考试结果 -->
+        <div class="card hidden" id="result-section">
+            <h2>考试结果</h2>
+            <div id="result-notification" class="notification hidden"></div>
+            
+            <div class="result">
+                <h3>您的得分</h3>
+                <div class="score" id="score">0</div>
+                <p>分数验证密钥（SHA256前7位）:</p>
+                <div class="key-display" id="score-key"></div>
+            </div>
+            
+            <div id="answer-review" class="answer-review">
+                <!-- 答题回顾将显示在这里 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 直接在代码中定义题目列表
+        const questions = [
+            {
+                text: "以下哪个不是JavaScript的数据类型？",
+                options: ["String", "Boolean", "Number", "Float"],
+                correctAnswer: 3
+            },
+            {
+                text: "CSS中用于设置元素外边距的属性是？",
+                options: ["padding", "margin", "border", "spacing"],
+                correctAnswer: 1
+            },
+            {
+                text: "HTML5中用于绘制图形的元素是？",
+                options: ["<draw>", "<canvas>", "<graphic>", "<picture>"],
+                correctAnswer: 1
+            },
+            {
+                text: "以下哪个不是HTTP请求方法？",
+                options: ["GET", "POST", "FETCH", "DELETE"],
+                correctAnswer: 2
+            },
+            {
+                text: "在JavaScript中，以下哪个方法用于向数组末尾添加元素？",
+                options: ["push()", "pop()", "shift()", "unshift()"],
+                correctAnswer: 0
+            },
+            {
+                text: "以下哪个CSS属性用于设置文本颜色？",
+                options: ["text-color", "font-color", "color", "text-style"],
+                correctAnswer: 2
+            },
+            {
+                text: "JavaScript中，以下哪个符号用于严格相等比较？",
+                options: ["==", "===", "=", "!="],
+                correctAnswer: 1
+            },
+            {
+                text: "HTML中，以下哪个标签用于创建有序列表？",
+                options: ["<ul>", "<ol>", "<li>", "<list>"],
+                correctAnswer: 1
+            },
+            {
+                text: "以下哪个不是CSS盒模型的组成部分？",
+                options: ["内容(content)", "内边距(padding)", "边框(border)", "阴影(shadow)"],
+                correctAnswer: 3
+            },
+            {
+                text: "在JavaScript中，以下哪个关键字用于声明变量？",
+                options: ["var", "let", "const", "以上都是"],
+                correctAnswer: 3
+            },
+            {
+                text: "请观察以下图片，选择正确的描述：",
+                image: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzM0OThkYiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTgiIGZpbGw9IiNmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5FeGFtcGxlIEltYWdlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNjUlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5UaGlzIGlzIGEgc2FtcGxlIGltYWdlPC90ZXh0Pjwvc3ZnPg==",
+                options: ["这是一张蓝色背景的图片", "这是一张红色背景的图片", "这是一张绿色背景的图片", "这是一张黄色背景的图片"],
+                correctAnswer: 0
+            },
+            {
+                text: "根据下图，选择正确的描述：",
+                image: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2U3NGMzYyIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMwIiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMTAwIiB5PSI0MCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjZmZmIi8+PC9zdmc+",
+                options: ["这是一个红色矩形，包含一个白色圆形和矩形", "这是一个蓝色矩形，包含一个黑色圆形", "这是一个绿色矩形，包含一个白色三角形", "这是一个黄色矩形，包含一个黑色正方形"],
+                correctAnswer: 0
+            }
+        ];
+        
+        // 全局变量
+        let examTimer;
+        let timeLeft = 180 * 60; // 3小时，单位秒
+        let userAnswers = {};
+        let userEmail = '';
+        let examStarted = false;
+        
+        // DOM元素
+        const loginSection = document.getElementById('login-section');
+        const rulesSection = document.getElementById('rules-section');
+        const examSection = document.getElementById('exam-section');
+        const resultSection = document.getElementById('result-section');
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 计算密钥按钮
+            document.getElementById('calculate-key').addEventListener('click', calculateKey);
+            
+            // 开始考试按钮
+            document.getElementById('start-exam').addEventListener('click', startExam);
+            
+            // 提交考试按钮
+            document.getElementById('submit-exam').addEventListener('click', submitExam);
+            
+            // 检查考试状态
+            checkExamStatus();
+        });
+        
+        // 计算密钥
+        async function calculateKey() {
+            const email = document.getElementById('email').value.trim();
+            if (!email) {
+                showNotification('login-notification', '请输入邮箱地址', 'error');
+                return;
+            }
+            
+            try {
+                // 使用SHA256算法计算邮箱的哈希值
+                const encoder = new TextEncoder();
+                const data = encoder.encode(email);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                
+                // 显示前7位
+                const key = hashHex.substring(0, 7);
+                document.getElementById('key-display').textContent = `您的密钥是: ${key}`;
+                document.getElementById('key-display').classList.remove('hidden');
+                
+                // 自动填充密钥字段
+                document.getElementById('key').value = key;
+                
+                showNotification('login-notification', '密钥计算成功', 'success');
+            } catch (error) {
+                console.error('计算密钥时出错:', error);
+                showNotification('login-notification', '计算密钥时出错，请重试', 'error');
+            }
+        }
+        
+        // 开始考试
+        function startExam() {
+            const email = document.getElementById('email').value.trim();
+            const key = document.getElementById('key').value.trim();
+            
+            if (!email) {
+                showNotification('login-notification', '请输入邮箱地址', 'error');
+                return;
+            }
+            
+            if (!key) {
+                showNotification('login-notification', '请输入验证密钥', 'error');
+                return;
+            }
+            
+            // 验证密钥是否正确
+            calculateKey().then(() => {
+                const calculatedKey = document.getElementById('key').value;
+                if (key !== calculatedKey) {
+                    showNotification('login-notification', '验证密钥不正确，请重新输入', 'error');
+                    return;
+                }
+                
+                // 保存用户邮箱
+                userEmail = email;
+                
+                // 开始考试
+                examStarted = true;
+                startTimer();
+                renderQuestions();
+                
+                // 显示考试界面，隐藏登录界面
+                loginSection.classList.add('hidden');
+                rulesSection.classList.add('hidden');
+                examSection.classList.remove('hidden');
+                
+                // 保存考试开始时间
+                localStorage.setItem('examStartTime', Date.now());
+            });
+        }
+        
+        // 开始计时器
+        function startTimer() {
+            // 如果之前有计时器，先清除
+            if (examTimer) {
+                clearInterval(examTimer);
+            }
+            
+            // 从本地存储恢复时间（如果存在）
+            const startTime = localStorage.getItem('examStartTime');
+            if (startTime) {
+                const elapsed = Math.floor((Date.now() - parseInt(startTime)) / 1000);
+                timeLeft = 180 * 60 - elapsed;
+                
+                // 如果时间已用完
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    submitExam();
+                    return;
+                }
+            }
+            
+            // 更新计时器显示
+            updateTimerDisplay();
+            
+            // 每秒更新一次
+            examTimer = setInterval(function() {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                // 时间到，自动提交
+                if (timeLeft <= 0) {
+                    clearInterval(examTimer);
+                    submitExam();
+                }
+            }, 1000);
+        }
+        
+        // 更新计时器显示
+        function updateTimerDisplay() {
+            const hours = Math.floor(timeLeft / 3600);
+            const minutes = Math.floor((timeLeft % 3600) / 60);
+            const seconds = timeLeft % 60;
+            
+            const timerElement = document.getElementById('timer');
+            timerElement.textContent = `剩余时间: ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // 根据剩余时间改变样式
+            if (timeLeft <= 300) { // 最后5分钟
+                timerElement.classList.add('danger');
+            } else if (timeLeft <= 900) { // 最后15分钟
+                timerElement.classList.add('warning');
+            }
+        }
+        
+        // 渲染题目
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            
+            questions.forEach((question, index) => {
+                const questionElement = document.createElement('div');
+                questionElement.className = 'question';
+                
+                // 如果有图片，添加图片显示
+                const imageHtml = question.image ? 
+                    `<div><img src="${question.image}" alt="题目图片" class="question-image"></div>` : '';
+                
+                questionElement.innerHTML = `
+                    <h3>题目 ${index + 1}: ${question.text}</h3>
+                    ${imageHtml}
+                    <div class="options">
+                        ${question.options.map((option, optIndex) => `
+                            <div class="option">
+                                <input type="radio" id="q${index}-opt${optIndex}" name="q${index}" value="${optIndex}">
+                                <label for="q${index}-opt${optIndex}">${option}</label>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                container.appendChild(questionElement);
+                
+                // 恢复已选择的答案
+                if (userAnswers[index] !== undefined) {
+                    document.querySelector(`input[name="q${index}"][value="${userAnswers[index]}"]`).checked = true;
+                }
+                
+                // 添加事件监听器
+                const radioButtons = questionElement.querySelectorAll('input[type="radio"]');
+                radioButtons.forEach(radio => {
+                    radio.addEventListener('change', function() {
+                        userAnswers[index] = parseInt(this.value);
+                    });
+                });
+            });
+        }
+        
+        // 提交考试
+        function submitExam() {
+            // 停止计时器
+            clearInterval(examTimer);
+            
+            // 计算分数
+            const score = calculateScore();
+            
+            // 显示结果
+            showResult(score);
+            
+            // 切换到结果界面
+            examSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            
+            // 清除考试状态
+            examStarted = false;
+            localStorage.removeItem('examStartTime');
+        }
+        
+        // 计算分数
+        function calculateScore() {
+            let correctCount = 0;
+            
+            questions.forEach((question, index) => {
+                if (userAnswers[index] === question.correctAnswer) {
+                    correctCount++;
+                }
+            });
+            
+            return Math.round((correctCount / questions.length) * 100);
+        }
+        
+        // 显示结果
+        async function showResult(score) {
+            // 显示分数
+            document.getElementById('score').textContent = score;
+            
+            // 计算分数密钥
+            const scoreKey = await calculateScoreKey(score);
+            document.getElementById('score-key').textContent = scoreKey;
+            
+            // 显示答题回顾
+            const reviewContainer = document.getElementById('answer-review');
+            reviewContainer.innerHTML = '<h3>答题回顾</h3>';
+            
+            questions.forEach((question, index) => {
+                const userAnswer = userAnswers[index] !== undefined ? 
+                    question.options[userAnswers[index]] : '未作答';
+                const correctAnswer = question.options[question.correctAnswer];
+                const isCorrect = userAnswers[index] === question.correctAnswer;
+                
+                // 如果有图片，添加图片显示
+                const imageHtml = question.image ? 
+                    `<div><img src="${question.image}" alt="题目图片" class="question-image" style="max-height: 150px;"></div>` : '';
+                
+                const reviewItem = document.createElement('div');
+                reviewItem.className = `review-item ${isCorrect ? 'correct' : 'incorrect'}`;
+                reviewItem.innerHTML = `
+                    <h4>题目 ${index + 1}: ${question.text}</h4>
+                    ${imageHtml}
+                    <p>您的答案: <span style="color: ${isCorrect ? 'green' : 'red'}">${userAnswer}</span></p>
+                    <p>正确答案: <span style="color: green">${correctAnswer}</span></p>
+                    <p>${isCorrect ? '✓ 回答正确' : '✗ 回答错误'}</p>
+                `;
+                
+                reviewContainer.appendChild(reviewItem);
+            });
+        }
+        
+        // 计算分数密钥
+        async function calculateScoreKey(score) {
+            try {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(score.toString());
+                const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                
+                return hashHex.substring(0, 7);
+            } catch (error) {
+                console.error('计算分数密钥时出错:', error);
+                return '计算错误';
+            }
+        }
+        
+        // 检查考试状态
+        function checkExamStatus() {
+            const startTime = localStorage.getItem('examStartTime');
+            if (startTime) {
+                const elapsed = Math.floor((Date.now() - parseInt(startTime)) / 1000);
+                const remaining = 180 * 60 - elapsed;
+                
+                if (remaining > 0) {
+                    // 考试正在进行中
+                    timeLeft = remaining;
+                    examStarted = true;
+                    
+                    // 显示考试界面
+                    loginSection.classList.add('hidden');
+                    rulesSection.classList.add('hidden');
+                    examSection.classList.remove('hidden');
+                    
+                    startTimer();
+                    renderQuestions();
+                } else {
+                    // 考试已结束，清除状态
+                    localStorage.removeItem('examStartTime');
+                }
+            }
+        }
+        
+        // 显示通知
+        function showNotification(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.textContent = message;
+            container.className = `notification ${type}`;
+            container.classList.remove('hidden');
+            
+            // 3秒后隐藏通知
+            setTimeout(() => {
+                container.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
